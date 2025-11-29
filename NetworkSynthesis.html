@@ -519,8 +519,8 @@ span.bar + sub{
     <div id="fosterIexK" class="wrapColumns" style="background:#111;border-radius:0.5em;"></div>
     <div id="fosterIexExpanded" class="evenColumns"></div>
     <div id="fosterIexExpanded2" class="evenColumns" style="background:#222;"></div>
-    <div class="centerdiv" style="overflow: visible; max-width: 100%; max-height: 10vh; perspective: none;">
-      <div id="fosterIckt" class="chart" style="overflow: visible; max-width: 100%; max-height: 10vh;"></div>
+    <div class="centerdiv" style=" max-width: 100%; perspective: none;">
+      <div id="fosterIckt" class="chart" style="max-width: 100%;"></div>
     </div>
   </div>
 </main>
@@ -583,7 +583,7 @@ pfe = apart( b / a )</pre>
     We want to change the format of the impedence equation, ultimately to separate its terms into values for circuit components.
   </p>
   <p>
-    We first factor our polynomials in the numerator and denominator each into a product of binomials. This is one convention for adjusting a frequency response, and it is the format used interactively in this document.
+    We first factor our polynomials in the numerator and denominator each into a product of quadratic binomials. This is one convention for adjusting a frequency response, and it is the format used interactively in this document.
   </p>
   <p>
     <span class="math">F(s) =
@@ -657,7 +657,7 @@ pfe = apart( b / a )</pre>
     The equation can be edited by clicking any of the constants in the binomials. The tool will adjust your edits to comply with the convention of constants increasing in value from left to right. The rightmost binomial can be removed (hover over it to see an X appear). 
   </p>
   <p>
-    Other editing features are available for certain conditions of the equation. If there are an equal number of binomials in the numberator and denominator, the single <i>s</i> on the left can be clicked to invert it.More binomials can be added by hovering over either the numerator or deniminator's last binomial and clicking the "+".
+    Other editing features are available for certain conditions of the equation. If there are an equal number of binomials in the numerator and denominator, the single <i>s</i> on the left can be clicked to invert it. More binomials can be added by hovering over either the numerator or deniminator's last binomial and clicking the "+".
   </p>
   <p>
     To the top right of the residual calculations is "ⓘ+". Click this to show the intermediate steps of the algebra.
@@ -672,374 +672,43 @@ pfe = apart( b / a )</pre>
 // Import D3.js, a data visualization library
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
-//
-// Setup and function definitions
-//
-
-// Below functions were for debugging svg curves; might be useful at another time.
-// See D3 tutorials, and https://using-d3js.com/05_01_paths.html
-//
-
-function addCurveOutline(start, bControl1, bControl2, end, selection, ggs){
-  var bData = [start, bControl1, bControl2, end];
-
-  var data = [ [bData[0],bData[1]], [bData[2],bData[3]] ];
-
-  ggs[0].selectAll(".circle")
-    .data(bData)
-    .attr("cx", (d) => d[0])
-    .attr("cy", (d) => d[1]);
-    // .attr("r", 5);
-
-  // console.log(ggs[1])
-  ggs[1].selectAll(".line")
-    .data(data)
-    .attr("x1", (d) => d[0][0])
-    .attr("x2", (d) => d[1][0])
-    .attr("y1", (d) => d[0][1])
-    .attr("y2", (d) => d[1][1]);
-}
-
-function addCurveOutlineInit(start, bControl1, bControl2, end, selection,
-  circlesName, dashesName){
-  var bData = [start, bControl1, bControl2, end];
-
-  var data = [ [bData[0],bData[1]], [bData[2],bData[3]] ];
-
-  var gCircles = selection.append("g")
-    .attr("class", circlesName);
-  var gDashes = selection.append("g")
-    .attr("class", dashesName);
-
-  var c = gCircles.selectAll(".circle")
-    .data(bData)
-    .enter()
-    .append("circle")
-    .attr("class", "circle")
-    .attr("cx", (d) => d[0])
-    .attr("cy", (d) => d[1])
-    .attr("r", 3)
-    .attr("fill", "red");
-
-  var l = gDashes.selectAll(".line")
-    .data(data)
-    .enter()
-    .append("line")
-    .attr("class", "line")
-    .attr("x1", (d) => d[0][0])
-    .attr("x2", (d) => d[1][0])
-    .attr("y1", (d) => d[0][1])
-    .attr("y2", (d) => d[1][1])
-    .attr("stroke-dasharray", 2)
-    .attr("stroke", "red");
-
-  return [gCircles, gDashes];
-}
-
-// ---
-
-//
-// Below functions create a line with multiple arcs.
-//
-
-function multiArc(axName, arcName, arcs, color, ggs){
-  // updates a multi-arc line with D3JS
-
-  var arcPath = d3.path();
-  arcPath.moveTo(arcs[0][0], arcs[0][1]);
-  // console.log(ggs)
-  var ggcnt = 0;
-
-  // iterate through every three points in the arcs array of points
-  for (var i=1; i<arcs.length; i+=3){
-
-    arcPath.bezierCurveTo(arcs[i][0], arcs[i][1], arcs[i+1][0], arcs[i+1][1],
-      arcs[i+2][0], arcs[i+2][1]);
-    // console.log(i)
-    // console.log(ggs[i-1])
-    addCurveOutline(arcs[i-1], arcs[i], arcs[i+1], arcs[i+2],
-      d3.select("#"+axName), ggs[ggcnt]);
-    ggcnt++;
-  }
-
-  // Select the path and update its data
-  d3.select("#"+arcName)
-    .attr("fill", "none")
-    .attr("stroke", color)
-    .attr("stroke-width", 1.5)
-    .attr("d", arcPath);
-
-
-}
-
-function multiArcInit(axName, arcName, arcs, color){
-  // Initializes a multi-arc path in d3js
-
-  var arcPath = d3.path();
-  arcPath.moveTo(arcs[0][0], arcs[0][1]);
-  var ggs = [];
-
-  // Create the updated SVG path and add the debug checking visuals
-  for (var i=1; i<arcs.length; i+=3){
-
-    arcPath.bezierCurveTo(arcs[i][0], arcs[i][1], arcs[i+1][0], arcs[i+1][1],
-      arcs[i+2][0], arcs[i+2][1]);
-
-
-    var gg = addCurveOutlineInit(arcs[i-1], arcs[i], arcs[i+1], arcs[i+2],
-         d3.select("#"+axName), "circlez", "dashez");
-    ggs.push(gg);
-  }
-
-  // Apply the update to the arc line
-  d3.select("#"+arcName)
-    .attr("fill", "red")
-    .attr("stroke", color)
-    .attr("stroke-width", 1.5)
-    .attr("d", arcPath);
-
-    return ggs
-}
-
-
-// assumes counter clockwise:
-function tangents(rs, angle, dist, cx, cy, angoff){
-  // angoff = angoff;
-  var ptx = rs * Math.cos(angle),
-      pty = rs * Math.sin(angle);
-  var dx = dist * Math.cos( (angle + angoff ) + Math.PI/2),
-      dy = dist * Math.sin( (angle + angoff ) + Math.PI/2);
-
-  // "before" control point, middle point, and "after" control point:
-  return [ [cx+ptx-dx, cy+pty-dy], [cx+ptx, cy+pty], [cx+ptx+dx, cy+pty+dy] ];
-}
-
-function anglesToArcs(angles, cx, cy, rs, cpd, yoffs){
-  // console.log(yoffs)
-  var arcs = []
-  var ofs = 0;
-  // var cpd = rs*4*(Math.sqrt(2)-1)/3;
-  var angle = angles[0]+ofs;
-  var yoff = yoffs[0];
-  var tri = tangents(rs, angle, cpd, cx, cy, (-0.5*yoff/rs));
-  // console.log("start tri:");
-  // console.log(tri);
-  arcs.push( [tri[1][0],tri[1][1]+yoff]);
-  arcs.push( [tri[2][0],tri[2][1]+yoff]);
-
-  for (var i=1; i<angles.length-1; i++){
-    angle = angles[i]+ofs;
-    yoff = yoffs[i]
-    tri = tangents(rs, angle, cpd, cx, cy, (-0.5*yoff/rs) );
-    arcs.push( [tri[0][0],tri[0][1]+yoff]);
-    arcs.push( [tri[1][0],tri[1][1]+yoff]);
-    arcs.push( [tri[2][0],tri[2][1]+yoff]);
-
-  }
-  angle = angles[angles.length-1]+ofs;
-  yoff = yoffs[yoffs.length-1];
-  tri= tangents(rs, angle, cpd, cx, cy, (-0.5*yoff/rs));
-  arcs.push( [tri[0][0],tri[0][1]+yoff]);
-  arcs.push( [tri[1][0],tri[1][1]+yoff]);
-  return arcs;
-
-}
-
-
-//
-// Network synthesis-specific functions
-//
-
-
-function inductor(svg, color, txt, a, b, ratio, vs, n, sw=1.5){
-  // Creates an inductor SVG.
-  // vs - vertical scale
-  // const cpd = rs*4*(Math.sqrt(2)-1)/3;
-  // var extra = 1; // extra loops over the bare minimum
-  // a[0]/=sc;
-  // a[1]/=sc;
-  //
-  // b[0]/=sc;
-  // b[1]/=sc;
-
-  const dw = (b[0] - a[0]);
-  const dw2 = dw/2;
-  const mid = a[0] + dw2;
-  // n-=0.5;
-  // const r = (dw - ratio*(tl-1))/2;
-  const r = dw * ratio/2;
-  n = n - 0.5;
-  const perTurn = 30;
-  const tl = 1 + (perTurn * n);
-  var data = [];
-  const xinc = (dw - (2*r))/(tl-1);
-
-  const dh2 = (vs*r);
-
-  const line = d3.line()
-    .x((d) => d.x)
-    .y((d) => d.y);
-  var ymax = 0;
-  for (var t=0; t<tl; t++){
-    var angle = Math.PI + ( ((t%perTurn)/perTurn) * Math.PI*2);
-    data.push( {x: a[0] + r + (t*xinc) + (r*Math.cos(angle)),
-                y: a[1] + (vs*r*Math.sin(angle))});
-    ymax = Math.max(ymax, data[data.length-1].y);
-  }
-
-  // console.log(data);
-  svg.append("path")
-    .attr("d", line(data))
-    .attr("stroke", color)
-    .attr("stroke-width", "0.2em")
-    .attr("vector-effect", "non-scaling-stroke")
-    .attr("stroke-linejoin","round")
-    .attr("stroke-linecap","round")
-    .attr("fill", "none");
-
-  svg.append("text")
-    .attr("x", mid)
-    .classed("svgmath",true)
-    // .attr("y", a[1]+((ymax-a[1])*2))
-    // .attr("y", a[1]+((ymax-a[1])*1))
-    .attr("y", a[1]+(dh2*1.4))
-    .attr("fill", color)
-    .text(txt)
-    .attr("text-anchor","middle")
-    .attr("font-size", "1em")
-    .attr("dominant-baseline","hanging");
-
-
-}
-function capacitor(svg, color, txt, a, b, ratio, vs, n, sw=1.5){
-  // Creates a capacitor SVG.
-  // const cpd = rs*4*(Math.sqrt(2)-1)/3;
-  // var extra = 1; // extra loops over the bare minimum
-  // a[0]/=sc;
-  // a[1]/=sc;
-  //
-  // b[0]/=sc;
-  // b[1]/=sc;
-  // n is unused; just used in the sister function "inductor()".
-
-  const dw = (b[0] - a[0]);
-
-  const dw2 = dw/2;
-  const mid = a[0]+dw2;
-  ratio/=2;
-  vs/=2;
-
-
-  const dh2 = dw2*vs;
-
-  var datal = [
-    {x: a[0], y: a[1]},
-    {x: mid-(dw2*ratio), y: a[1]},
-    {x: mid-(dw2*ratio), y: a[1]+(dw2*vs)},
-    {x: mid-(dw2*ratio), y: a[1]-(dw2*vs)}
-  ];
-
-  var datar = [
-    {x: mid+(dw2*ratio), y: b[1]+(dw2*vs)},
-    {x: mid+(dw2*ratio), y: b[1]-(dw2*vs)},
-    {x: mid+(dw2*ratio), y: b[1]},
-    {x: b[0], y: b[1]}
-  ];
-
-  var pathStr = `M${a[0]}, ${a[1]}` +
-                `L${mid-(dw2*ratio)}, ${a[1]}` +
-                `L${mid-(dw2*ratio)}, ${a[1]+(dw2*vs)}` +
-                `L${mid-(dw2*ratio)}, ${a[1]-(dw2*vs)}` +
-                `M${mid+(dw2*ratio)}, ${b[1]+(dw2*vs)}` +
-                `L${mid+(dw2*ratio)}, ${b[1]-(dw2*vs)}` +
-                `L${mid+(dw2*ratio)}, ${b[1]}` +
-                `L${b[0]}, ${b[1]}`;
-
-  svg.append("path")
-    // .attr("d", line([...datal, null, ...datar]))
-    .attr("d", pathStr)
-    .attr("stroke", color)
-    .attr("stroke-width", "0.2em")
-    .attr("stroke-linecap","round")
-    .attr("stroke-linejoin","round")
-    .attr("vector-effect", "non-scaling-stroke")
-    .attr("fill", "none");
-
-svg.append("text")
-  .attr("fill", color)
-  .attr("x", mid)
-  .classed("svgmath",true)
-  .attr("y", a[1]+(dh2*1.4))
-  .text(txt)
-  .attr("text-anchor","middle")
-  .attr("font-size", "1em")
-  .attr("dominant-baseline","hanging");
-
-
-}
-
-function componentSVG(parentDiv, plotId, w, h, iscap, strokeWidth, color){
-  // Wrapper for inductor() and capacitor()
-
-  // append the svg object to the body of the page
-  // Note: no height/width, just viewbox, to stay responsive
-  console.log("parentDiv "+parentDiv+"; plotId "+plotId);
-  var svg = d3.select("div#"+parentDiv)
-    .append("svg")
-      .attr("id", plotId)
-      // .attr("preserveAspectRatio", "xMidYMid meet")
-      // .attr("viewBox", `0 0 ${w*10} ${h*10}`)
-
-      .attr("viewBox", `0 0 200 100`)
-      .attr("width", w+'em')
-      .attr("height", h+'em')
-      // .classed("responsiveSVG", true)
-  svg.append("style")
-    .text(`
-      .svgmath{
-
-        font-family: serif;
-
-      }
-      `);
-
-  // iscap = this.componentLabels[i][j].slice(-1)=='F';
-  // const color = (iscap?[255,0,255,1]:[0,255,255,1]);
-  // h*=10;
-  // w*=10;
-  // (iscap?capacitor:inductor)(
-  //     svg,
-  //     `rgba(${color[0]},${color[1]},${color[2]},${color[3]})`,
-  //     "",
-  //     // [x0, y0],
-  //     // [x1, y1],
-  //     [0, 0.5*h],
-  //     [w, 0.5*h],
-  //     (iscap?0.5:0.25), (iscap?0.5:1), 4);
-
-  (iscap?capacitor:inductor)(
-      svg,
-      // `rgba(${color[0]},${color[1]},${color[2]},${color[3]})`,
-      color,
-      "",
-      // [x0, y0],
-      // [x1, y1],
-      [0, 50],
-      [200, 50],
-      (iscap?0.5:0.25), (iscap?1:2), 4, strokeWidth);
-  return svg;
-}
-
-
-
+/**
+ * F(s) represents a positive-real function in the s-domain, and all the steps to expand it and realize it as a circuit. It generates equations and a circuit diagram, appends them to the HTML, and updates after interactions.
+ *
+ * @class Fs
+ * @typedef {Fs}
+ */
 class Fs {
-  // This is the main class of this program. F(s); represents a positive-real function 
-  // and all the steps to expand it and represent it (/realize it) as a circuit diagram.
-  //
   
-  
+  /**
+   * Creates an instance of Fs.
+   *
+   * Example use:
+   * Represent 
+   *  (s^2 + 1)(s^2 + 5)(s^2 + 20)
+   * --------------------------------
+   *      s(s^2 + 2)(s^2 + 10)
+   * with:
+   * var fs = new Fs([0, 1, 5, 20], [1, 2, 10], 'fs1',
+                      document.getElementById('fosterIex'),
+                      document.getElementById('fosterIexD'),
+                      document.getElementById('fosterIexK'),
+                      document.getElementById('fosterIexExpanded'),
+                      document.getElementById('fosterIckt'));
+   * @constructor
+   * @param {array} b constants of the quadratic binomials in the numerator. Is a single s monomial is present, include as 0.
+   * @param {array} a constants of the quadratic binomials in the numerator. Is a single s monomial is present, include as 0.
+   * @param {string} id html element id
+   * @param {HTMLElement} parentHTML the parent element for the generated editable equation
+   * @param {HTMLElement} [distHTML=null] the parent element for the algebraically distributed equation
+   * @param {HTMLElement} [kisHTML=null] the parent element for the residuals ("ki's")
+   * @param {HTMLElement} [expandedHTML=null] the parent element for the expanded equation (incorporates the ki's)
+   * @param {HTMLElement} [cktHTML=null] the parent element for the circuit
+   * @param {number} [b1=0] 
+   * @param {number} [a1=0] 
+   */
   constructor(b,a,id,parentHTML,
-    distHTML=null,kisHTML=null,expandedHTML=null, expanded2HTML=null, cktHTML=null,b1=0,a1=0){
+    distHTML=null,kisHTML=null,expandedHTML=null, cktHTML=null,b1=0,a1=0){
     // Setup/ init for an instance of this class
     //a1, b1: additional factors of s to be multiplied.
     this.b = b;
@@ -1049,45 +718,57 @@ class Fs {
     this.dist = distHTML;
     this.kis = kisHTML;
     this.expandedHTML = expandedHTML;
-    this.expanded2HTML = expanded2HTML;
+    // this.expanded2HTML = expanded2HTML;
     this.ckt = cktHTML;
     this.plots = {};
     this.plt = ''; // name/key
 
-    this.colors = ["#ff0000", "#0000ff",
+    // hand-picked cycle of colors to use in the series of component groups.
+    this.colors = [
+      "#ff0000", "#0000ff",
       "#00a1a1", "#20cf20",
       "#bf00bf", "#ff8600",
       "#ffff00", "#8171bb",
-    "#bb1986", "#99ab33"];
+      "#bb1986", "#99ab33"
+    ];
 
 
     this.makeHTML();
 
-    this.updateAll()
+    this.updateAll();
 
+    // this.makeSDomainPlot();
 
   }
+  
+  /**
+   * Returns a color from the cycle of possible colors.
+   *
+   * @param {int} i index within the cycle
+   * @returns {string} color hex string
+   */
   color(i){
-    // colors, with "wraparound" when highest index of color is exceeded.
     return this.colors[i%this.colors.length];
   }
+  
+  /**
+   * This creates the initial HTML equation for the positive real functions
+   * (PRF) driving point function, representing F(s).
+   * It adds in a lot of interactivity, letting the user
+   * change, add, and remove values,
+   * but has checks to try and maintain PRF status.
+   * The constants in the binomials follow a convention of increasing
+   * in value from left to right.
+   * b and a are not typical descending order form; just binomials,
+   * or 1 of linear monomial s for the first element.
+   *
+   * @returns {string} HTML string
+   */
   makeHTML(){
-    // This creates the initial HTML equation for the positive real functions
-    // (PRF) driving point function, representing F(s).
-    // It adds in a lot of interactivity, letting the user
-    // change, add, and remove values,
-    // but has checks to try and maintain PRF status.
-    // The constants in the binomials follow a convention of increasing
-    // in value from left to right.
 
-    // b and a are not typical descending order form; just binomials,
-    // or 1 of linear monomial s for the first element.
     const et=' contenteditable="true" data-currentlyentering="false" ';
     const ct=this.id+'_editable';
-    // console.log('makeHTML start: this.b, this.a:');
-    // console.log(this.b);
-    // console.log(this.a);
-
+    
     // Loop through numerator (b)(j=0), then denominator (a)(j=1).
     var x = [this.b, this.a]; // current side, numer. or denom. ... "fractand"?
     var o = [this.a, this.b]; // opposite side.
@@ -1171,7 +852,7 @@ class Fs {
     this.parent.innerHTML = t;
 
     //
-    // add event listeners:
+    // add event listeners for the interactivity:
     //
 
     // contenteditables:
@@ -1420,12 +1101,17 @@ class Fs {
     return t;
 
   }
-
-
+  
+  /**
+   * performs algebra to distribute an expression of a product of binomials.
+   * Assumes we are given scalar x1, and x where x[0] is 1 or 0,
+   * and subsequent x[i] values are constants in binomials ( s^2 + x[i] )
+   *
+   * @param {number} x1 
+   * @param {array} x list of coefficients
+   * @returns {*} 
+   */
   distributePolynomials(x1,x){
-    // performs algebra to distribute an expression of a product of binomials.
-    // Assumes we are given scalar x1, and x where x[0] is 1 or 0,
-    // and subsequent x[i] values are constants in binomials ( s^2 + x[i] )
     var ns = [];
     for (var i=0; i<(2*(x.length+1)); i++){
       ns.push( [] ); // add an array that we'll add coefficients to
@@ -1519,7 +1205,14 @@ class Fs {
               .reverse()
               .join(' + ');
   }
-
+  
+  /**
+   * Greatest common denominator
+   *
+   * @param {number} num numerator
+   * @param {number} den denominator
+   * @returns {{}} the GCD.
+   */
   gcd(num,den){
     // greatest common denominator.
     var b=num, a=den, c;
@@ -1528,9 +1221,14 @@ class Fs {
     }
     return [num/b, den/b];
   }
+  /**
+   *  solve residues k0, kinf (AKA koo) and ki's.
+   * 
+   * @param {*} b 
+   * @param {*} a 
+   * @returns 
+   */
   solveResidues(b,a){
-    // solve residues k0, kinf (AKA koo) and ki's.
-
 
     // setup for k0 and koo, since they both depend on even/odd num or denom
     if ((b[0]==1) && (a[0]==0)){ /* S on top; a unaffected */
@@ -1703,6 +1401,7 @@ class Fs {
 
     return t;
   }
+
   makeExpandedHTML(){
     // Makes the Foster expanded expression of F(s, by incorporating residues.
     const colstart = '<div class="evenCol"><span class="math g">';
@@ -1748,9 +1447,11 @@ class Fs {
     return t;
   }
   makeExpanded2HTML(){
+    // deprecated
     // the Foster expanded expression broken up to more clearly show component values.
     // Not really used anymore; this functionality was added into the new circuitGrid() function,
     // so that terms of the expression can be horizontally aligned with circuit components.
+    console.warn('makeExpanded2HTML() is deprecated. This functionality was added into the new circuitGrid() function.' );
     const colstart = '<div class="evenCol"><span class="math g">';
     const colend = '</span></div>';
 
@@ -1819,8 +1520,10 @@ class Fs {
   }
 
   makeCktHTML(){
+    // deprecated
     // This makes the circuit diagram HTML, using one SVG element.
     // Not really used anymore; replaced in favor of circuitGrid()
+    console.warn('makeCktHTML() is deprecated. This functionality was added into the new circuitGrid() function.' );
 
     // var plots = {};
     var plt = "fosterSVG";
@@ -2070,7 +1773,7 @@ display : flex;
     2 [ top element's label]            2 / 3
     3   [ top element of parallel ]             3 / 4
     4 [ branch to top element ]               4 / 5
-  *  5 [ main line, + branches/nodes ]
+    5 [ main line, + branches/nodes ]
     6 [ branch line to bottom element of parallel, or to first in serial to gnd ]
     7 [ bottom element of parrallel  or ffirst part of irst component to gnd of serial ]
     8 [ bottom element's label, second part of first serial element ]
@@ -2355,6 +2058,178 @@ display : flex;
 
   }
 
+  /**
+   * Creates the SVG for an inductor or capacitor.
+   *
+   * @param {HTMLElement} parentDiv 
+   * @param {string} plotId 
+   * @param {number} w width
+   * @param {number} h height
+   * @param {bool} iscap is a capacitor
+   * @param {number} strokeWidth width of SVG path stroke
+   * @param {string} color hex color code string
+   * @returns {*} the SVG element
+   */
+  componentSVG(parentDiv, plotId, w, h, iscap, strokeWidth, color){
+    // Wrapper for inductor() and capacitor()
+
+    // append the svg object to the body of the page
+    // Note: no height/width, just viewbox, to stay responsive
+    console.log("parentDiv "+parentDiv+"; plotId "+plotId);
+    var svg = d3.select("div#"+parentDiv)
+      .append("svg")
+        .attr("id", plotId)
+        // .attr("preserveAspectRatio", "xMidYMid meet")
+        // .attr("viewBox", `0 0 ${w*10} ${h*10}`)
+        .attr("viewBox", `0 0 200 100`)
+        .attr("width", w+'em')
+        .attr("height", h+'em')
+        // .classed("responsiveSVG", true)
+
+      svg.append("style")
+      .text(`
+        .svgmath{
+
+          font-family: serif;
+
+        }
+        `);
+
+
+      if (iscap){
+
+        var txt= '', a=[0, 50], b=[200,50], ratio=0.5, vs=1, n=4, sw=strokeWidth;
+        // Creates a capacitor SVG.
+        // const cpd = rs*4*(Math.sqrt(2)-1)/3;
+        // var extra = 1; // extra loops over the bare minimum
+        // a[0]/=sc;
+        // a[1]/=sc;
+        //
+        // b[0]/=sc;
+        // b[1]/=sc;
+        // n is unused; just used in the sister function "inductor()".
+
+        const dw = (b[0] - a[0]);
+
+        const dw2 = dw/2;
+        const mid = a[0]+dw2;
+        ratio/=2;
+        vs/=2;
+
+
+        const dh2 = dw2*vs;
+
+        var datal = [
+          {x: a[0], y: a[1]},
+          {x: mid-(dw2*ratio), y: a[1]},
+          {x: mid-(dw2*ratio), y: a[1]+(dw2*vs)},
+          {x: mid-(dw2*ratio), y: a[1]-(dw2*vs)}
+        ];
+
+        var datar = [
+          {x: mid+(dw2*ratio), y: b[1]+(dw2*vs)},
+          {x: mid+(dw2*ratio), y: b[1]-(dw2*vs)},
+          {x: mid+(dw2*ratio), y: b[1]},
+          {x: b[0], y: b[1]}
+        ];
+
+        var pathStr = `M${a[0]}, ${a[1]}` +
+                      `L${mid-(dw2*ratio)}, ${a[1]}` +
+                      `L${mid-(dw2*ratio)}, ${a[1]+(dw2*vs)}` +
+                      `L${mid-(dw2*ratio)}, ${a[1]-(dw2*vs)}` +
+                      `M${mid+(dw2*ratio)}, ${b[1]+(dw2*vs)}` +
+                      `L${mid+(dw2*ratio)}, ${b[1]-(dw2*vs)}` +
+                      `L${mid+(dw2*ratio)}, ${b[1]}` +
+                      `L${b[0]}, ${b[1]}`;
+
+        svg.append("path")
+          // .attr("d", line([...datal, null, ...datar]))
+          .attr("d", pathStr)
+          .attr("stroke", color)
+          .attr("stroke-width", "0.2em")
+          .attr("stroke-linecap","round")
+          .attr("stroke-linejoin","round")
+          .attr("vector-effect", "non-scaling-stroke")
+          .attr("fill", "none");
+
+      svg.append("text")
+        .attr("fill", color)
+        .attr("x", mid)
+        .classed("svgmath",true)
+        .attr("y", a[1]+(dh2*1.4))
+        .text(txt)
+        .attr("text-anchor","middle")
+        .attr("font-size", "1em")
+        .attr("dominant-baseline","hanging");
+
+
+
+      } else {
+
+        var txt= '', a=[0, 50], b=[200,50], ratio=0.25, vs=2, n=4, sw=strokeWidth;
+      // Creates an inductor SVG.
+        // vs - vertical scale
+        // const cpd = rs*4*(Math.sqrt(2)-1)/3;
+        // var extra = 1; // extra loops over the bare minimum
+        // a[0]/=sc;
+        // a[1]/=sc;
+        //
+        // b[0]/=sc;
+        // b[1]/=sc;
+        console.log('inductor svg type',svg)
+
+        const dw = (b[0] - a[0]);
+        const dw2 = dw/2;
+        const mid = a[0] + dw2;
+        // n-=0.5;
+        // const r = (dw - ratio*(tl-1))/2;
+        const r = dw * ratio/2;
+        n = n - 0.5;
+        const perTurn = 30;
+        const tl = 1 + (perTurn * n);
+        var data = [];
+        const xinc = (dw - (2*r))/(tl-1);
+
+        const dh2 = (vs*r);
+
+        const line = d3.line()
+          .x((d) => d.x)
+          .y((d) => d.y);
+        var ymax = 0;
+        for (var t=0; t<tl; t++){
+          var angle = Math.PI + ( ((t%perTurn)/perTurn) * Math.PI*2);
+          data.push( {x: a[0] + r + (t*xinc) + (r*Math.cos(angle)),
+                      y: a[1] + (vs*r*Math.sin(angle))});
+          ymax = Math.max(ymax, data[data.length-1].y);
+        }
+
+        // console.log(data);
+        svg.append("path")
+          .attr("d", line(data))
+          .attr("stroke", color)
+          .attr("stroke-width", "0.2em")
+          .attr("vector-effect", "non-scaling-stroke")
+          .attr("stroke-linejoin","round")
+          .attr("stroke-linecap","round")
+          .attr("fill", "none");
+
+        svg.append("text")
+          .attr("x", mid)
+          .classed("svgmath",true)
+          // .attr("y", a[1]+((ymax-a[1])*2))
+          // .attr("y", a[1]+((ymax-a[1])*1))
+          .attr("y", a[1]+(dh2*1.4))
+          .attr("fill", color)
+          .text(txt)
+          .attr("text-anchor","middle")
+          .attr("font-size", "1em")
+          .attr("dominant-baseline","hanging");
+
+    }
+
+    return svg;
+  }
+
   gridAddCell(gridRow, lines, label, component, cols="", color="#fefefe"){
     // Adds a cell to the grid created by circuitGrid().
     // There are three main cases:
@@ -2390,7 +2265,7 @@ display : flex;
 
         if (component !== "") {
           var componentID = "component_" + (component?"cap":"ind") + cellID ;
-          var svg = componentSVG(cellID, componentID, 2, 1, component, 0.2, color);
+          var svg = this.componentSVG(cellID, componentID, 2, 1, component, 0.2, color);
 
           var svgn = cell.childNodes[cell.childNodes.length-1];
 
@@ -2427,7 +2302,7 @@ display : flex;
   }
 
   updateSVGTextSize(){
-    // this doesn't work...
+    //TODO: implement and test this
 
     // console.log("updateSVGTextSize");
     // console.log(this.plots);
@@ -2604,9 +2479,39 @@ display : flex;
       // window.addEventListener('resize', updateSVGTextSize);
     }
 
+    // this.makeSDomainPlot();
 
   }
 
+  makeSDomainPlot(){
+    // work in progress
+    // return 0;
+    let el = document.getElementById('fosterIexPlot');
+    el.innerHTML = 'Plot here';
+
+    let f = [];
+    let min=Infinity, max=-Infinity;
+    for (let s=0; s<1;s+=0.01){
+      let sn =  this.bns.slice().reverse().map((b,i)=>b*(s**i)).reduce((a,v,j)=>a+=v,0) /
+                this.ans.slice().reverse().map((a,i)=>a*(s**i)).reduce((a,v,j)=>a+=v,0);
+      
+      f.push(sn);
+
+      min = Math.min(min,sn);
+      max = Math.max(max,sn);
+      
+
+    }
+
+    let range = max-min;
+
+    let fscaled = f.map(sn=> 100*(sn-min)/range);
+    console.log(f);
+    el.innerHTML = `<svg width="100px" viewbox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path stroke="blue" d="M ${fscaled.map((y,i)=>String(100*i/f.length) +','+String(y)).join(' L ')}" ></path>
+    </svg>`;
+
+  }
 
 }
 
@@ -2616,15 +2521,14 @@ display : flex;
 //
 
 // main call, creates an instance of the Fs class.
-const fs1obj = new Fs([0, 1, 5, 20], [1, 2, 10], 'fs1',
+var fs1obj = new Fs([0, 1, 5, 20], [1, 2, 10], 'fs1',
                       document.getElementById('fosterIex'),
                       document.getElementById('fosterIexD'),
                       document.getElementById('fosterIexK'),
                       document.getElementById('fosterIexExpanded'),
-                      document.getElementById('fosterIexExpanded2'),
                       document.getElementById('fosterIckt'));
                       
-
+console.log('fs1obj',fs1obj);
 
 //
 //  Future additions
@@ -2753,7 +2657,6 @@ function updatecharts(scrollpoint){
         p2 = 1.9+1;
 
 }
-
 
 
 </script>
